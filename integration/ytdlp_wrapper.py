@@ -61,41 +61,48 @@ class EnhancedYtDlpWrapper:
                         proxy: Optional[str] = None,
                         output_path: Optional[str] = None,
                         format: Optional[str] = None,
+                        use_js_runtime: Optional[bool] = None,  # None = auto-detect, True/False = explicit
                         **kwargs) -> Dict[str, Any]:
         """Build yt-dlp options."""
         import shutil
+        import os
         
-        # Detect JavaScript runtime
+        # Auto-detect JavaScript runtime if not explicitly set
         js_runtime = None
         js_runtime_path = None
         
-        # Check for Node.js (preferred, but needs v14+)
-        node_path = shutil.which('node')
-        node_supported = False
-        if node_path:
-            # Check Node.js version
-            import subprocess
-            try:
-                version_output = subprocess.check_output(
-                    [node_path, '--version'], 
-                    stderr=subprocess.STDOUT
-                ).decode().strip()
-                # Extract version number (e.g., "v12.22.9" -> 12)
-                version_major = int(version_output.lstrip('v').split('.')[0])
-                if version_major >= 14:  # yt-dlp requires Node.js 14+
-                    node_supported = True
-                    js_runtime = 'node'
-                    js_runtime_path = node_path
-            except (subprocess.CalledProcessError, ValueError, IndexError):
-                # If version check fails, skip Node.js to be safe
-                pass
+        # Only auto-detect if use_js_runtime is None (not explicitly disabled)
+        if use_js_runtime is not False:
+            # Check for Node.js (preferred, but needs v14+)
+            node_path = shutil.which('node')
+            if node_path:
+                # Check Node.js version
+                import subprocess
+                try:
+                    version_output = subprocess.check_output(
+                        [node_path, '--version'], 
+                        stderr=subprocess.STDOUT
+                    ).decode().strip()
+                    # Extract version number (e.g., "v12.22.9" -> 12)
+                    version_major = int(version_output.lstrip('v').split('.')[0])
+                    if version_major >= 14:  # yt-dlp requires Node.js 14+
+                        js_runtime = 'node'
+                        js_runtime_path = node_path
+                except (subprocess.CalledProcessError, ValueError, IndexError):
+                    # If version check fails, skip Node.js
+                    pass
+            
+            # Fallback to Deno if Node.js not available or too old
+            if not js_runtime:
+                deno_path = shutil.which('deno')
+                if deno_path and os.path.exists(deno_path) and os.access(deno_path, os.X_OK):
+                    js_runtime = 'deno'
+                    js_runtime_path = deno_path
         
-        # Fallback to Deno if Node.js not available or too old
-        if not js_runtime:
-            deno_path = shutil.which('deno')
-            if deno_path:
-                js_runtime = 'deno'
-                js_runtime_path = deno_path
+        # Choose player client - avoid iOS as it requires PO token
+        # Use android and web clients which work without PO tokens
+        # yt-dlp will try clients in order until one works
+        player_clients = ['android', 'web']
         
         opts = {
             'extract_flat': False,
@@ -106,29 +113,29 @@ class EnhancedYtDlpWrapper:
             'throttled_rate': '512K',
             'extractor_args': {
                 'youtube': {
-                    # Use list format to avoid character iteration
-                    # yt-dlp will try clients in order until one works
-                    'player_client': [random.choice(['android', 'ios'])],
+                    # Use list format - yt-dlp will try clients in order
+                    # Avoid 'ios' as it requires PO token
+                    'player_client': player_clients,
                 }
             },
             'http_headers': self.request_masking.generate_headers(),
         }
         
         # Add JavaScript runtime if available
-        # Format: {runtime: {config}} or {runtime: path_string}
-        if js_runtime and js_runtime_path:
-            # Try both formats - yt-dlp may accept either
-            try:
-                opts['js_runtimes'] = {
-                    js_runtime: {
-                        'path': js_runtime_path
+        # JS runtime is optional - yt-dlp works without it but with some limitations
+        # Only add if runtime was detected and not explicitly disabled
+        if js_runtime and js_runtime_path and use_js_runtime is not False:
+            # Verify runtime is actually executable
+            if os.path.exists(js_runtime_path) and os.access(js_runtime_path, os.X_OK):
+                try:
+                    opts['js_runtimes'] = {
+                        js_runtime: {
+                            'path': js_runtime_path
+                        }
                     }
-                }
-            except Exception:
-                # Fallback: try simple path format
-                opts['js_runtimes'] = {
-                    js_runtime: js_runtime_path
-                }
+                except Exception:
+                    # If configuration fails, skip JS runtime (non-critical)
+                    pass
         
         # Add cookies
         if cookies:
