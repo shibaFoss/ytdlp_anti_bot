@@ -36,7 +36,7 @@ async def main():
     
     try:
         # Download a video
-        url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        url = "https://youtu.be/Vp3tET-hNRs"
         print(f"Attempting to download: {url}")
         result = await manager.download_video(url, output_path="./downloads")
         
