@@ -71,6 +71,7 @@ class EnhancedYtDlpWrapper:
         
         # Check for Node.js (preferred, but needs v14+)
         node_path = shutil.which('node')
+        node_supported = False
         if node_path:
             # Check Node.js version
             import subprocess
@@ -82,12 +83,12 @@ class EnhancedYtDlpWrapper:
                 # Extract version number (e.g., "v12.22.9" -> 12)
                 version_major = int(version_output.lstrip('v').split('.')[0])
                 if version_major >= 14:  # yt-dlp requires Node.js 14+
+                    node_supported = True
                     js_runtime = 'node'
                     js_runtime_path = node_path
             except (subprocess.CalledProcessError, ValueError, IndexError):
-                # If version check fails, still try to use it
-                js_runtime = 'node'
-                js_runtime_path = node_path
+                # If version check fails, skip Node.js to be safe
+                pass
         
         # Fallback to Deno if Node.js not available or too old
         if not js_runtime:
