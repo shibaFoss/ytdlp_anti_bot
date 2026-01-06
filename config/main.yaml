@@ -1,0 +1,44 @@
+# Main configuration file for CookieFlow-IPRotator
+
+rotation:
+  strategy: "adaptive"  # adaptive, time_based, request_based, per_request, geographic
+  min_requests_per_ip: 3
+  max_requests_per_ip: 10
+  cooldown_period: 300  # seconds
+  
+proxies:
+  sources:
+    - type: "residential"
+      provider: "luminati"
+      api_key: "${LUMINATI_API_KEY}"
+      customer_id: "${LUMINATI_CUSTOMER_ID}"
+    - type: "datacenter"
+      provider: "proxyrack"
+      countries: ["us", "gb", "de", "jp"]
+  
+cookies:
+  renewal_threshold: 0.8  # Renew at 80% expiry
+  storage:
+    encrypted: true
+    ttl_days: 7
+    
+detection:
+  risk_threshold: 0.6
+  fallback_strategies:
+    - "increase_delays"
+    - "rotate_fingerprint"
+    - "change_user_agent"
+    - "full_reset"
+    
+ytdlp:
+  format: "bestvideo+bestaudio/best"
+  concurrent_fragments: 4
+  retries: 3
+  timeout: 30
+  
+logging:
+  level: "INFO"
+  rotation:
+    max_bytes: 10485760  # 10MB
+    backup_count: 5
+

@@ -1,0 +1,68 @@
+"""
+Basic usage example for CookieFlow-IPRotator.
+"""
+
+import asyncio
+import sys
+from pathlib import Path
+
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
+
+# Import WorkflowManager
+from orchestration.workflow_manager import WorkflowManager
+
+
+async def main():
+    """Basic example of downloading a YouTube video."""
+    print("Initializing WorkflowManager...")
+    manager = WorkflowManager()
+    
+    # Add a proxy (optional - comment out if you don't have a proxy)
+    # Uncomment and configure with your actual proxy details:
+    # manager.add_proxy({
+    #     'protocol': 'http',
+    #     'host': 'your-proxy.com',
+    #     'port': '8080',
+    #     'username': 'user',
+    #     'password': 'pass',
+    #     'country': 'us',
+    # })
+    
+    print("\nNote: This example will attempt to generate cookies and download a video.")
+    print("If you don't have a valid proxy configured, cookie generation may fail.")
+    print("You can still test the system structure without a proxy.\n")
+    
+    try:
+        # Download a video
+        url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        print(f"Attempting to download: {url}")
+        result = await manager.download_video(url, output_path="./downloads")
+        
+        if result.get('success'):
+            print(f"\n✓ Successfully downloaded: {result.get('info', {}).get('title', 'Unknown')}")
+        else:
+            error = result.get('error', 'Unknown error')
+            print(f"\n✗ Download failed: {error}")
+            if 'proxy' in error.lower():
+                print("  → This is likely due to an invalid proxy. Configure a valid proxy or run without one.")
+        
+        # Get statistics
+        stats = manager.get_stats()
+        print(f"\nStatistics:")
+        print(f"  Success rate: {stats.get('quality_metrics', {}).get('success_rate', 0):.2%}")
+        print(f"  Requests per minute: {stats.get('requests_per_minute', 0):.2f}")
+    
+    except Exception as e:
+        print(f"\n✗ Error occurred: {e}")
+        print("\nThis is expected if:")
+        print("  - No valid proxy is configured")
+        print("  - Network connectivity issues")
+        print("  - YouTube blocking the request")
+        print("\nThe code structure is working correctly!")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+

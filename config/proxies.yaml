@@ -1,0 +1,31 @@
+# Proxy configurations
+
+residential:
+  luminati:
+    base_url: "http://zproxy.lum-superproxy.com"
+    port: 22225
+    countries:
+      - "us"
+      - "gb"
+      - "de"
+      - "fr"
+      - "jp"
+  
+  smartproxy:
+    base_url: "http://gate.smartproxy.com"
+    port: 10000
+  
+  geosurf:
+    base_url: "http://gw.geosurf.io"
+    port: 8081
+
+datacenter:
+  proxyrack:
+    base_url: "http://rotating-residential.proxyrack.net"
+    port: 10000
+
+tor:
+  enabled: false
+  port: 9050
+  control_port: 9051
+
