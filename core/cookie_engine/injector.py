@@ -30,9 +30,23 @@ class CookieInjector:
             domain_flag = 'TRUE' if cookie_domain.startswith('.') else 'FALSE'
             path = cookie.get('path', '/')
             secure = 'TRUE' if cookie.get('secure', False) else 'FALSE'
-            expires = str(int(cookie.get('expires', 0)))
+            
+            # Handle expiration: -1 means session cookie, use far future date
+            # yt-dlp doesn't accept -1, so use a far future timestamp (year 9999)
+            expires_raw = cookie.get('expires', 0)
+            if expires_raw == -1 or expires_raw < 0:
+                # Session cookie or invalid expiry - use far future date
+                # 253402300799 = Dec 31, 9999 23:59:59 UTC (max valid date)
+                expires = '253402300799'
+            else:
+                expires = str(int(expires_raw))
+            
             name = cookie.get('name', '')
             value = cookie.get('value', '')
+            
+            # Skip cookies with empty name or value
+            if not name or not value:
+                continue
             
             line = f"{cookie_domain}\t{domain_flag}\t{path}\t{secure}\t{expires}\t{name}\t{value}"
             lines.append(line)

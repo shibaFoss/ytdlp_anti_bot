@@ -41,12 +41,26 @@ async def main():
         result = await manager.download_video(url, output_path="./downloads")
         
         if result.get('success'):
-            print(f"\n✓ Successfully downloaded: {result.get('info', {}).get('title', 'Unknown')}")
+            info = result.get('info', {})
+            if info:
+                print(f"\n✓ Successfully downloaded: {info.get('title', 'Unknown')}")
+            else:
+                print("\n✓ Download completed (info not available)")
         else:
             error = result.get('error', 'Unknown error')
             print(f"\n✗ Download failed: {error}")
-            if 'proxy' in error.lower():
+            
+            # Provide helpful error messages
+            if 'proxy' in error.lower() or 'ERR_PROXY' in error:
                 print("  → This is likely due to an invalid proxy. Configure a valid proxy or run without one.")
+            elif 'Failed to extract' in error or 'JSON' in error:
+                print("  → YouTube may be blocking the request. Possible causes:")
+                print("     - Missing or invalid cookies")
+                print("     - Rate limiting / IP blocking")
+                print("     - YouTube detection")
+                print("     - Network connectivity issues")
+            elif 'NoneType' in error:
+                print("  → Extraction returned no data. YouTube may be blocking the request.")
         
         # Get statistics
         stats = manager.get_stats()

@@ -106,7 +106,9 @@ class EnhancedYtDlpWrapper:
             'throttled_rate': '512K',
             'extractor_args': {
                 'youtube': {
-                    'player_client': random.choice(['android', 'ios']),  # Removed 'web' to avoid character iteration issue
+                    # Use list format to avoid character iteration
+                    # yt-dlp will try clients in order until one works
+                    'player_client': [random.choice(['android', 'ios'])],
                 }
             },
             'http_headers': self.request_masking.generate_headers(),
@@ -185,6 +187,11 @@ class EnhancedYtDlpWrapper:
             try:
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                     info = ydl.extract_info(url, download=True)
+                    
+                    # Validate info is not None
+                    if info is None:
+                        raise Exception("yt-dlp returned None (extraction failed)")
+                    
                     return {
                         'success': True,
                         'info': info,
@@ -207,10 +214,14 @@ class EnhancedYtDlpWrapper:
                         cookie_config = self.cookie_injector.inject_into_ytdlp(cookies, 'youtube.com')
                         ydl_opts.update(cookie_config)
         
+        # Extract error message safely
+        error_msg = str(last_error) if last_error else "Unknown error - extraction failed"
+        
         return {
             'success': False,
-            'error': str(last_error),
+            'error': error_msg,
             'attempts': max_retries,
+            'info': None,
         }
     
     async def extract_info(self, url: str, download: bool = False) -> Dict[str, Any]:
